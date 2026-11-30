@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  MAHASISWA
+  ADMIN_DOSEN
+}
+
+enum QuestionType {
+  PILIHAN_GANDA
+  ESAI
+}
+
+enum AttemptStatus {
+  MENGERJAKAN
+  SELESAI
+}
+
+model User {
+  id           String        @id @default(cuid())
+  nama         String
+  nim          String?       @unique
+  nidn         String?       @unique
+  email        String?       @unique
+  passwordHash String
+  prodi        String?
+  role         Role          @default(MAHASISWA)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  examsCreated Exam[]
+  attempts     ExamAttempt[]
+}
+
+model Exam {
+  id             String        @id @default(cuid())
+  mataKuliah     String
+  kodeMk         String?
+  deskripsi      String?       @db.Text
+  durasiMenit    Int
+  waktuMulai     DateTime
+  waktuSelesai   DateTime
+  token          String
+  acakSoal       Boolean       @default(false)
+  acakOpsi       Boolean       @default(false)
+  tampilkanNilai Boolean       @default(true)
+  aktif          Boolean       @default(true)
+  createdById    String
+  createdBy      User          @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  questions      Question[]
+  attempts       ExamAttempt[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model Question {
+  id           String       @id @default(cuid())
+  examId       String
+  exam         Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
+  urutan       Int          @default(1)
+  tipe         QuestionType @default(PILIHAN_GANDA)
+  pertanyaan   String       @db.Text
+  gambarUrl    String?
+  opsi         Json?
+  kunciJawaban String?
+  bobot        Float        @default(1)
+  answers      Answer[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([examId, urutan])
+}
+
+model ExamAttempt {
+  id                String         @id @default(cuid())
+  examId            String
+  exam              Exam           @relation(fields: [examId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status            AttemptStatus  @default(MENGERJAKAN)
+  mulaiPada         DateTime       @default(now())
+  selesaiPada       DateTime?
+  questionOrder     Json?
+  optionOrders      Json?
+  jumlahPelanggaran Int            @default(0)
+  nilaiPg           Float?
+  nilaiEsai         Float?
+  totalNilai        Float?
+  esaiSudahDinilai  Boolean        @default(false)
+  answers           Answer[]
+  violations        ViolationLog[]
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@unique([examId, userId])
+  @@index([examId, status])
+}
+
+model Answer {
+  id           String      @id @default(cuid())
+  attemptId    String
+  attempt      ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId   String
+  question     Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  jawaban      String?     @db.Text
+  raguRagu     Boolean     @default(false)
+  nilaiEsai    Float?
+  catatanDosen String?     @db.Text
+  updatedAt    DateTime    @updatedAt
+
+  @@unique([attemptId, questionId])
+}
+
+model ViolationLog {
+  id         String      @id @default(cuid())
+  attemptId  String
+  attempt    ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  jenis      String
+  keterangan String?
+  waktu      DateTime    @default(now())
+
+  @@index([attemptId])
+}

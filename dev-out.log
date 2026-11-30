@@ -1,0 +1,6 @@
+▲ Next.js 16.4.6 (Turbopack)
+- Local:         http://localhost:3099
+- Network:       http://169.254.83.107:3099
+- Environments: .env
+✓ Ready in 6.0s
+✓ Running next.config.ts took 121ms
