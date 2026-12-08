@@ -98,6 +98,41 @@ export async function POST(request: Request) {
     return response;
   } catch (error) {
     console.error("Login error:", error);
+    const errObj = error as { code?: string; name?: string; message?: string };
+
+    if (!process.env.DATABASE_URL) {
+      return NextResponse.json(
+        {
+          error:
+            "Konfigurasi DATABASE_URL belum ditemukan di environment server. Pastikan sudah ditambahkan di Vercel lalu lakukan Redeploy.",
+        },
+        { status: 500 }
+      );
+    }
+
+    if (errObj?.code === "P2021") {
+      return NextResponse.json(
+        {
+          error:
+            "Tabel basis data belum tersedia. Jalankan 'npx prisma db push' dan 'npx prisma db seed' ke database produksi.",
+        },
+        { status: 500 }
+      );
+    }
+
+    if (
+      errObj?.name === "PrismaClientInitializationError" ||
+      errObj?.code === "P1001"
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Server gagal terhubung ke basis data PostgreSQL atau engine Prisma belum siap. Periksa DATABASE_URL dan Vercel Runtime Logs.",
+        },
+        { status: 500 }
+      );
+    }
+
     return NextResponse.json(
       { error: "Terjadi kesalahan pada server saat memproses autentikasi." },
       { status: 500 }
